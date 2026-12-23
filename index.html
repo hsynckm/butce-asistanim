@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BütçeAsistanım</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -17,9 +18,11 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
   <!-- YÜKLENİYOR -->
-  <div id="loading-screen" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-50">
+  <div id="loading-screen" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-50 p-4 text-center">
     <div class="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3"></div>
-    <p class="text-slate-500 font-medium">Yükleniyor...</p>
+    <p id="loading-text" class="text-slate-600 font-medium">Yükleniyor...</p>
+    <p id="loading-error" class="hidden mt-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 max-w-md"></p>
+    <button id="btn-force-logout" class="hidden mt-3 bg-slate-800 text-white text-xs px-4 py-2 rounded-lg">Giriş Ekranına Dön</button>
   </div>
 
   <!-- GİRİŞ / KAYIT EKRANI -->
@@ -90,7 +93,6 @@
 
   <!-- ANA UYGULAMA -->
   <div id="app-screen" class="hidden pb-24 max-w-3xl mx-auto">
-    <!-- Üst Bar -->
     <header class="bg-emerald-700 text-white p-4 sticky top-0 z-30 shadow flex items-center justify-between">
       <div>
         <h1 class="text-lg font-bold">BütçeAsistanım</h1>
@@ -107,18 +109,15 @@
       </div>
     </header>
 
-    <!-- Sesli Komut Bildirimi -->
     <div id="voice-banner" class="hidden bg-amber-50 border-b border-amber-200 p-3 text-sm text-amber-900">
       <div class="flex items-center justify-between gap-2">
-        <span id="voice-status">Dinleniyor... Örn: "Axess ile 1200 lira market harcaması yaptım"</span>
+        <span id="voice-status">Dinleniyor...</span>
         <button id="btn-voice-close" class="text-xs underline">Kapat</button>
       </div>
     </div>
 
-    <!-- Sekme İçerikleri -->
     <main class="p-4 space-y-5">
-
-      <!-- ÖZET SEKMESİ -->
+      <!-- ÖZET -->
       <section id="tab-ozet" class="space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-2xl shadow-sm">
@@ -139,7 +138,6 @@
           </div>
         </div>
 
-        <!-- Hızlı Harcama Ekle -->
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Hızlı Harcama / Çekim Ekle</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -156,14 +154,13 @@
           </div>
         </div>
 
-        <!-- Son İşlemler -->
         <div class="bg-white p-4 rounded-2xl shadow-sm">
           <h3 class="font-bold text-slate-800 mb-3">Son Harcamalar</h3>
           <div id="recent-tx-list" class="divide-y divide-slate-100 text-sm"></div>
         </div>
       </section>
 
-      <!-- SABİTLER SEKMESİ -->
+      <!-- SABİTLER -->
       <section id="tab-sabitler" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Aylık Gelir Ekle</h3>
@@ -187,7 +184,7 @@
         </div>
       </section>
 
-      <!-- HESAPLAR & KARTLAR SEKMESİ -->
+      <!-- HESAPLAR & KARTLAR -->
       <section id="tab-hesaplar" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Banka Hesaplarım</h3>
@@ -207,10 +204,8 @@
           <div id="cards-list" class="divide-y divide-slate-100 text-sm"></div>
         </div>
       </section>
-
     </main>
 
-    <!-- Alt Navigasyon -->
     <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30">
       <button data-tab="ozet" class="tab-btn text-emerald-700 font-bold text-sm px-4 py-1.5">Özet</button>
       <button data-tab="sabitler" class="tab-btn text-slate-500 font-medium text-sm px-4 py-1.5">Sabitler</button>
@@ -221,18 +216,11 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth,
-      onAuthStateChanged,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      signInAnonymously,
-      signOut
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signInAnonymously, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc
+      getFirestore, doc, getDoc, setDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -250,17 +238,16 @@
     const db = getFirestore(app);
 
     let currentUser = null;
-    let state = {
-      setupDone: false,
-      accounts: [],
-      cards: [],
-      incomes: [],
-      fixedExpenses: [],
-      transactions: []
-    };
+    let state = { setupDone: false, accounts: [], cards: [], incomes: [], fixedExpenses: [], transactions: [] };
 
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n || 0).toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " ₺";
+
+    function showScreen(name) {
+      ["loading-screen", "auth-screen", "setup-screen", "app-screen"].forEach(id => {
+        $(id).classList.toggle("hidden", id !== name);
+      });
+    }
 
     function showError(msg) {
       const box = $("auth-error");
@@ -282,43 +269,43 @@
 
     async function saveData() {
       if (!currentUser) return;
-      await setDoc(doc(db, "users", currentUser.uid), state);
+      try {
+        await setDoc(doc(db, "users", currentUser.uid), state);
+      } catch (e) {
+        alert("Veri kaydedilemedi: " + e.message);
+      }
     }
 
     async function loadData(uid) {
       const snap = await getDoc(doc(db, "users", uid));
       if (snap.exists()) {
-        state = { ...state, ...snap.data() };
+        state = { setupDone: false, accounts: [], cards: [], incomes: [], fixedExpenses: [], transactions: [], ...snap.data() };
       } else {
         state = { setupDone: false, accounts: [], cards: [], incomes: [], fixedExpenses: [], transactions: [] };
       }
     }
 
-    // AUTH İŞLEMLERİ
+    $("btn-force-logout").onclick = () => signOut(auth);
+    $("btn-logout").onclick = () => signOut(auth);
+
     $("btn-login").onclick = async () => {
       $("auth-error").classList.add("hidden");
-      try {
-        await signInWithEmailAndPassword(auth, $("auth-email").value.trim(), $("auth-password").value);
-      } catch (e) { showError(translateAuthError(e.code)); }
+      try { await signInWithEmailAndPassword(auth, $("auth-email").value.trim(), $("auth-password").value); }
+      catch (e) { showError(translateAuthError(e.code)); }
     };
 
     $("btn-register").onclick = async () => {
       $("auth-error").classList.add("hidden");
-      try {
-        await createUserWithEmailAndPassword(auth, $("auth-email").value.trim(), $("auth-password").value);
-      } catch (e) { showError(translateAuthError(e.code)); }
+      try { await createUserWithEmailAndPassword(auth, $("auth-email").value.trim(), $("auth-password").value); }
+      catch (e) { showError(translateAuthError(e.code)); }
     };
 
     $("btn-anon").onclick = async () => {
       $("auth-error").classList.add("hidden");
-      try {
-        await signInAnonymously(auth);
-      } catch (e) { showError(translateAuthError(e.code)); }
+      try { await signInAnonymously(auth); }
+      catch (e) { showError(translateAuthError(e.code)); }
     };
 
-    $("btn-logout").onclick = () => signOut(auth);
-
-    // KURULUM EKRANI
     function initSetupSelectors() {
       const fill = (sel, def) => {
         sel.innerHTML = "";
@@ -352,134 +339,87 @@
 
     $("btn-save-setup").onclick = async () => {
       state.accounts = [...document.querySelectorAll("[data-acc-idx]")].map(el => ({
-        id: "acc_" + Math.random().toString(36).slice(2, 8),
-        name: el.value.trim() || "Hesap"
+        id: "acc_" + Math.random().toString(36).slice(2, 8), name: el.value.trim() || "Hesap"
       }));
       state.cards = [...document.querySelectorAll("[data-card-idx]")].map(el => ({
-        id: "card_" + Math.random().toString(36).slice(2, 8),
-        name: el.value.trim() || "Kart"
+        id: "card_" + Math.random().toString(36).slice(2, 8), name: el.value.trim() || "Kart"
       }));
       state.setupDone = true;
       await saveData();
-      showApp();
+      openApp();
     };
 
-    // UYGULAMA RENDER
     function renderAll() {
       const totalInc = state.incomes.reduce((s, x) => s + Number(x.amount), 0);
       const totalFix = state.fixedExpenses.reduce((s, x) => s + Number(x.amount), 0);
       const totalSpent = state.transactions.reduce((s, x) => s + Number(x.amount), 0);
-      const remaining = totalInc - totalFix - totalSpent;
-
       $("sum-income").textContent = fmt(totalInc);
       $("sum-fixed").textContent = fmt(totalFix);
       $("sum-spent").textContent = fmt(totalSpent);
-      $("sum-remaining").textContent = fmt(remaining);
+      $("sum-remaining").textContent = fmt(totalInc - totalFix - totalSpent);
 
-      // Kaynak Dropdown
       const sel = $("tx-source");
       sel.innerHTML = "";
       state.cards.forEach(c => sel.innerHTML += `<option value="card:${c.name}">💳 ${c.name}</option>`);
       state.accounts.forEach(a => sel.innerHTML += `<option value="acc:${a.name}">🏦 ${a.name}</option>`);
       if (!sel.innerHTML) sel.innerHTML = `<option value="cash:Nakit">💵 Nakit</option>`;
 
-      // Son Harcamalar
       $("recent-tx-list").innerHTML = state.transactions.length
         ? state.transactions.slice().reverse().map(t => `
           <div class="py-2.5 flex items-center justify-between">
-            <div>
-              <p class="font-semibold text-slate-800">${t.desc}</p>
-              <p class="text-xs text-slate-400">${t.source} • ${t.date}</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="font-bold text-rose-600">-${fmt(t.amount)}</span>
-              <button data-del-tx="${t.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button>
-            </div>
+            <div><p class="font-semibold text-slate-800">${t.desc}</p><p class="text-xs text-slate-400">${t.source} • ${t.date}</p></div>
+            <div class="flex items-center gap-3"><span class="font-bold text-rose-600">-${fmt(t.amount)}</span>
+            <button data-del-tx="${t.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button></div>
           </div>`).join("")
         : `<p class="text-slate-400 py-3 text-center">Henüz harcama eklenmedi.</p>`;
 
-      // Gelirler
       $("income-list").innerHTML = state.incomes.map(i => `
-        <div class="py-2 flex justify-between items-center">
-          <span>${i.name}</span>
-          <div class="flex items-center gap-3">
-            <span class="font-bold text-emerald-600">+${fmt(i.amount)}</span>
-            <button data-del-inc="${i.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button>
-          </div>
+        <div class="py-2 flex justify-between items-center"><span>${i.name}</span>
+          <div class="flex items-center gap-3"><span class="font-bold text-emerald-600">+${fmt(i.amount)}</span>
+          <button data-del-inc="${i.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button></div>
         </div>`).join("") || `<p class="text-slate-400 py-2">Gelir eklenmedi.</p>`;
 
-      // Sabit Giderler
       $("fixed-list").innerHTML = state.fixedExpenses.map(f => `
-        <div class="py-2 flex justify-between items-center">
-          <span>${f.name}</span>
-          <div class="flex items-center gap-3">
-            <span class="font-bold text-amber-600">-${fmt(f.amount)}</span>
-            <button data-del-fix="${f.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button>
-          </div>
+        <div class="py-2 flex justify-between items-center"><span>${f.name}</span>
+          <div class="flex items-center gap-3"><span class="font-bold text-amber-600">-${fmt(f.amount)}</span>
+          <button data-del-fix="${f.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button></div>
         </div>`).join("") || `<p class="text-slate-400 py-2">Sabit gider eklenmedi.</p>`;
 
-      // Hesaplar & Kartlar
       $("accounts-list").innerHTML = state.accounts.map(a => {
         const spent = state.transactions.filter(t => t.source === "🏦 " + a.name).reduce((s, x) => s + Number(x.amount), 0);
         return `<div class="py-2 flex justify-between items-center">
           <span>🏦 ${a.name} <span class="text-xs text-slate-400">(Çekilen: ${fmt(spent)})</span></span>
-          <button data-del-acc="${a.id}" class="text-xs text-red-500">Sil</button>
-        </div>`;
+          <button data-del-acc="${a.id}" class="text-xs text-red-500">Sil</button></div>`;
       }).join("") || `<p class="text-slate-400 py-2">Hesap yok.</p>`;
 
       $("cards-list").innerHTML = state.cards.map(c => {
         const spent = state.transactions.filter(t => t.source === "💳 " + c.name).reduce((s, x) => s + Number(x.amount), 0);
         return `<div class="py-2 flex justify-between items-center">
           <span>💳 ${c.name} <span class="text-xs text-slate-400">(Harcama: ${fmt(spent)})</span></span>
-          <button data-del-card="${c.id}" class="text-xs text-red-500">Sil</button>
-        </div>`;
+          <button data-del-card="${c.id}" class="text-xs text-red-500">Sil</button></div>`;
       }).join("") || `<p class="text-slate-400 py-2">Kart yok.</p>`;
 
-      bindDeleteButtons();
+      const bind = (attr, key) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = async () => {
+        state[key] = state[key].filter(x => x.id !== b.getAttribute("data-" + attr));
+        await saveData(); renderAll();
+      });
+      bind("del-tx", "transactions"); bind("del-inc", "incomes");
+      bind("del-fix", "fixedExpenses"); bind("del-acc", "accounts"); bind("del-card", "cards");
     }
 
-    function bindDeleteButtons() {
-      document.querySelectorAll("[data-del-tx]").forEach(b => b.onclick = async () => {
-        state.transactions = state.transactions.filter(x => x.id !== b.dataset.delTx);
-        await saveData(); renderAll();
-      });
-      document.querySelectorAll("[data-del-inc]").forEach(b => b.onclick = async () => {
-        state.incomes = state.incomes.filter(x => x.id !== b.dataset.delInc);
-        await saveData(); renderAll();
-      });
-      document.querySelectorAll("[data-del-fix]").forEach(b => b.onclick = async () => {
-        state.fixedExpenses = state.fixedExpenses.filter(x => x.id !== b.dataset.delFix);
-        await saveData(); renderAll();
-      });
-      document.querySelectorAll("[data-del-acc]").forEach(b => b.onclick = async () => {
-        state.accounts = state.accounts.filter(x => x.id !== b.dataset.delAcc);
-        await saveData(); renderAll();
-      });
-      document.querySelectorAll("[data-del-card]").forEach(b => b.onclick = async () => {
-        state.cards = state.cards.filter(x => x.id !== b.dataset.delCard);
-        await saveData(); renderAll();
-      });
-    }
-
-    // EKLEME BUTONLARI
     $("btn-add-tx").onclick = async () => {
       const amount = Number($("tx-amount").value);
       const desc = $("tx-desc").value.trim() || "Harcama";
       const srcVal = $("tx-source").value;
       const source = srcVal.startsWith("card:") ? "💳 " + srcVal.slice(5) : srcVal.startsWith("acc:") ? "🏦 " + srcVal.slice(4) : "💵 Nakit";
       if (!amount || amount <= 0) return;
-      state.transactions.push({
-        id: "tx_" + Date.now(),
-        amount, desc, source,
-        date: new Date().toLocaleDateString("tr-TR")
-      });
+      state.transactions.push({ id: "tx_" + Date.now(), amount, desc, source, date: new Date().toLocaleDateString("tr-TR") });
       $("tx-amount").value = ""; $("tx-desc").value = "";
       await saveData(); renderAll();
     };
 
     $("btn-add-inc").onclick = async () => {
-      const name = $("inc-name").value.trim();
-      const amount = Number($("inc-amount").value);
+      const name = $("inc-name").value.trim(), amount = Number($("inc-amount").value);
       if (!name || !amount) return;
       state.incomes.push({ id: "inc_" + Date.now(), name, amount });
       $("inc-name").value = ""; $("inc-amount").value = "";
@@ -487,8 +427,7 @@
     };
 
     $("btn-add-fix").onclick = async () => {
-      const name = $("fix-name").value.trim();
-      const amount = Number($("fix-amount").value);
+      const name = $("fix-name").value.trim(), amount = Number($("fix-amount").value);
       if (!name || !amount) return;
       state.fixedExpenses.push({ id: "fix_" + Date.now(), name, amount });
       $("fix-name").value = ""; $("fix-amount").value = "";
@@ -511,7 +450,6 @@
       await saveData(); renderAll();
     };
 
-    // SABİT GİDER HAZIR ŞABLONLAR
     ["Ev Kredisi", "Araç Kredisi", "Kredi Borcu", "Aidat", "Telefon Ödemesi", "Elektrik/Su/Doğalgaz"].forEach(label => {
       const btn = document.createElement("button");
       btn.textContent = "+ " + label;
@@ -520,7 +458,6 @@
       $("fixed-presets").appendChild(btn);
     });
 
-    // SEKMELER
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.onclick = () => {
         ["ozet", "sabitler", "hesaplar"].forEach(t => $("tab-" + t).classList.add("hidden"));
@@ -534,30 +471,23 @@
       };
     });
 
-    // SESLİ KOMUT (Web Speech API - tr-TR)
     $("btn-voice-close").onclick = () => $("voice-banner").classList.add("hidden");
     $("btn-voice").onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        alert("Tarayıcınız sesli komutu desteklemiyor (Chrome veya Safari kullanın).");
-        return;
-      }
+      if (!SR) { alert("Tarayıcınız sesli komutu desteklemiyor."); return; }
       const rec = new SR();
       rec.lang = "tr-TR";
       $("voice-banner").classList.remove("hidden");
       $("voice-status").textContent = "Dinleniyor... (Örn: 500 lira market harcaması)";
       $("btn-voice").classList.add("mic-pulse", "bg-red-500");
-
       rec.onresult = (e) => {
         const text = e.results[0][0].transcript;
         $("voice-status").textContent = `Algılandı: "${text}"`;
         const numMatch = text.replace(/\./g, "").match(/\d+/);
         if (numMatch) $("tx-amount").value = numMatch[0];
         $("tx-desc").value = text;
-
         const lower = text.toLowerCase();
-        const opts = [...$("tx-source").options];
-        const found = opts.find(o => lower.includes(o.text.replace(/^[^\s]+\s/, "").toLowerCase()));
+        const found = [...$("tx-source").options].find(o => lower.includes(o.text.replace(/^[^\s]+\s/, "").toLowerCase()));
         if (found) $("tx-source").value = found.value;
       };
       rec.onend = () => $("btn-voice").classList.remove("mic-pulse", "bg-red-500");
@@ -565,32 +495,26 @@
       rec.start();
     };
 
-    function showApp() {
-      $("loading-screen").classList.add("hidden");
-      $("auth-screen").classList.add("hidden");
-      $("setup-screen").classList.add("hidden");
-      $("app-screen").classList.remove("hidden");
+    function openApp() {
       $("user-label").textContent = currentUser.isAnonymous ? "Misafir Hesap" : currentUser.email;
       renderAll();
+      showScreen("app-screen");
     }
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
-      $("loading-screen").classList.add("hidden");
-      if (!user) {
-        $("app-screen").classList.add("hidden");
-        $("setup-screen").classList.add("hidden");
-        $("auth-screen").classList.remove("hidden");
-        return;
-      }
-      await loadData(user.uid);
-      if (!state.setupDone) {
-        $("auth-screen").classList.add("hidden");
-        $("app-screen").classList.add("hidden");
-        $("setup-screen").classList.remove("hidden");
-        initSetupSelectors();
-      } else {
-        showApp();
+      if (!user) { showScreen("auth-screen"); return; }
+      showScreen("loading-screen");
+      $("loading-text").textContent = "Verileriniz yükleniyor...";
+      try {
+        await loadData(user.uid);
+        if (!state.setupDone) { initSetupSelectors(); showScreen("setup-screen"); }
+        else { openApp(); }
+      } catch (err) {
+        $("loading-text").textContent = "Veritabanına bağlanılamadı";
+        $("loading-error").textContent = err.message;
+        $("loading-error").classList.remove("hidden");
+        $("btn-force-logout").classList.remove("hidden");
       }
     });
   </script>
