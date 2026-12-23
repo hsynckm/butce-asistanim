@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BütçeAsistanım - Kişisel Bütçe ve Sesli Takip</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0a0f1c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0f1c;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        /* Voice pulse animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .voice-listening {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        .pb-safe {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-semibold text-white">Emin misiniz?</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-300 mb-6">Bu işlem geri alınamaz.</p>
+            <div class="flex gap-3 justify-end">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">İptal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition">Sil / Onayla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-slate-950">
+        <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/20 mb-4">
+                    <i data-lucide="wallet" class="w-8 h-8 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">BütçeAsistanım</h1>
+                <p class="text-sm text-slate-400 mt-1">Sesli komut destekli akıllı bütçe yönetimi</p>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="grid grid-cols-2 gap-1 p-1 bg-slate-900/90 rounded-xl mb-6 border border-slate-800">
+                <button id="tab-login" class="py-2.5 text-sm font-semibold rounded-lg bg-emerald-600 text-white transition">Giriş Yap</button>
+                <button id="tab-register" class="py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition">Kayıt Ol</button>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">E-posta Adresi</label>
+                    <div class="relative">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></i>
+                        <input id="auth-email" type="email" required placeholder="ornek@eposta.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Şifre</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></i>
+                        <input id="auth-password" type="password" required minlength="6" placeholder="En az 6 karakter" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+                    </div>
+                </div>
+
+                <div id="auth-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3"></div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                    <span>Giriş Yap</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
+                <div class="relative flex justify-center text-xs"><span class="bg-slate-900 px-3 text-slate-500">veya</span></div>
+            </div>
+
+            <button id="guest-login-btn" type="button" class="w-full py-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                <span>Hızlı Giriş (Anında Başla)</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ==================== QUICK SETUP WIZARD MODAL ==================== -->
+    <div id="setup-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Hızlı Kurulum</span>
+                    <h2 class="text-xl font-bold text-white mt-0.5">Profilini Oluştur</h2>
+                </div>
+                <button id="close-setup-btn" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-sm text-slate-400 mb-5">Kaç tane banka hesabın ve kredi kartın olduğunu seç, isimlendir ve hemen bütçeni takip etmeye başla. Daha sonra istediğin kadar ekleyebilirsin.</p>
+
+            <div class="grid grid-cols-2 gap-4 mb-5">
+                <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
+                    <label class="block text-xs text-slate-400 mb-2">Banka Hesabı Sayısı</label>
+                    <select id="setup-account-count" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                        <option value="0">0 Hesap</option>
+                        <option value="1">1 Hesap</option>
+                        <option value="2" selected>2 Hesap</option>
+                        <option value="3">3 Hesap</option>
+                        <option value="4">4 Hesap</option>
+                        <option value="5">5 Hesap</option>
+                        <option value="6">6 Hesap</option>
+                        <option value="8">8 Hesap</option>
+                        <option value="10">10 Hesap</option>
+                    </select>
+                </div>
+                <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
+                    <label class="block text-xs text-slate-400 mb-2">Kredi Kartı Sayısı</label>
+                    <select id="setup-card-count" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none">
+                        <option value="0">0 Kart</option>
+                        <option value="1">1 Kart</option>
+                        <option value="2" selected>2 Kart</option>
+                        <option value="3">3 Kart</option>
+                        <option value="4">4 Kart</option>
+                        <option value="5">5 Kart</option>
+                        <option value="6">6 Kart</option>
+                        <option value="8">8 Kart</option>
+                        <option value="10">10 Kart</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="setup-fields-container" class="space-y-4 max-h-72 overflow-y-auto pr-1 mb-6">
+                <!-- Dynamic inputs rendered here -->
+            </div>
+
+            <button id="save-setup-btn" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow-lg shadow-emerald-600/20">
+                Kurulumu Tamamla ve Başla
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== VOICE COMMAND MODAL ==================== -->
+    <div id="voice-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
+            <div class="flex justify-end">
+                <button id="close-voice-modal" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="my-4">
+                <button id="voice-mic-trigger" class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white mx-auto flex items-center justify-center shadow-xl shadow-emerald-500/30 transition transform active:scale-95">
+                    <i data-lucide="mic" class="w-10 h-10"></i>
+                </button>
+                <p id="voice-status-text" class="text-sm font-medium text-emerald-400 mt-4">Konuşmak için mikrofona dokunun</p>
+                <p class="text-xs text-slate-400 mt-1">Örn: "Axess kredi kartı ile 1200 lira market alışverişi yaptım"</p>
+                <p class="text-xs text-slate-500 mt-0.5">veya "Maaş hesabımdan 500 lira çektim"</p>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 my-4 min-h-[72px] flex items-center justify-center">
+                <p id="voice-transcript" class="text-sm text-slate-300 italic">Dinlenen metin burada görünecek...</p>
+            </div>
+
+            <!-- Fallback text test for environments without mic -->
+            <div class="mt-3 pt-3 border-t border-slate-800">
+                <p class="text-[11px] text-slate-500 mb-2">Mikrofon izni yoksa komutu yazarak test edebilirsiniz:</p>
+                <div class="flex gap-2">
+                    <input id="voice-fallback-input" type="text" placeholder="Örn: Bonus kartla 450 TL akaryakıt" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                    <button id="voice-fallback-btn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-emerald-400 transition">Ayrıştır</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP CONTAINER ==================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col">
+        
+        <!-- Top Header -->
+        <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-lg border-b border-slate-800/80">
+            <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
+                        <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-white leading-tight">BütçeAsistanım</h1>
+                        <p id="header-user-email" class="text-[11px] text-slate-400 truncate max-w-[150px] sm:max-w-[240px]">Yükleniyor...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="header-voice-btn" title="Sesli Komut" class="p-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition flex items-center gap-1.5">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline text-xs font-semibold">Sesli Ekle</span>
+                    </button>
+                    <button id="logout-btn" title="Çıkış Yap" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-rose-400 border border-slate-800 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-safe">
+
+            <!-- ==================== TAB 1: DASHBOARD ==================== -->
+            <div id="view-dashboard" class="space-y-5">
+                
+                <!-- Month Selector -->
+                <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl p-2">
+                    <button id="prev-month-btn" class="p-2.5 rounded-xl hover:bg-slate-800 text-slate-300 transition">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    <div class="text-center">
+                        <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Seçili Dönem</span>
+                        <h2 id="current-month-label" class="text-base font-bold text-white">Aralık 2026</h2>
+                    </div>
+                    <button id="next-month-btn" class="p-2.5 rounded-xl hover:bg-slate-800 text-slate-300 transition">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Hero Card: Remaining Budget -->
+                <div class="rounded-3xl p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 shadow-xl relative overflow-hidden">
+                    <div class="flex items-start justify-between mb-2">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Kalan Harcanabilir Bütçe</p>
+                            <h3 id="stat-remaining-budget" class="text-3xl sm:text-4xl font-extrabold text-emerald-400 mt-1 tracking-tight">0 ₺</h3>
+                        </div>
+                        <span id="stat-usage-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">%0 Kullanıldı</span>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mt-5">
+                        <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+                            <span>Toplam Harcama & Sabitler</span>
+                            <span id="stat-total-outflow" class="font-semibold text-slate-200">0 ₺</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="budget-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Summary Cards Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center gap-2 text-emerald-400 mb-1.5">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            <span class="text-xs font-medium text-slate-400">Aylık Gelir</span>
+                        </div>
+                        <p id="stat-total-income" class="text-lg font-bold text-white">0 ₺</p>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center gap-2 text-rose-400 mb-1.5">
+                            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                            <span class="text-xs font-medium text-slate-400">Otomatik Sabitler</span>
+                        </div>
+                        <p id="stat-fixed-expenses" class="text-lg font-bold text-white">0 ₺</p>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center gap-2 text-amber-400 mb-1.5">
+                            <i data-lucide="credit-card" class="w-4 h-4"></i>
+                            <span class="text-xs font-medium text-slate-400">Kredi Kartı Harcama</span>
+                        </div>
+                        <p id="stat-card-expenses" class="text-lg font-bold text-white">0 ₺</p>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center gap-2 text-sky-400 mb-1.5">
+                            <i data-lucide="landmark" class="w-4 h-4"></i>
+                            <span class="text-xs font-medium text-slate-400">Hesaptan Harcanan</span>
+                        </div>
+                        <p id="stat-account-expenses" class="text-lg font-bold text-white">0 ₺</p>
+                    </div>
+                </div>
+
+                <!-- Accounts & Cards Mini Summary -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-200">Hesaplar & Kartlar Özeti</h3>
+                        <button onclick="switchTab('accounts')" class="text-xs text-emerald-400 hover:underline font-medium">Yönet</button>
+                    </div>
+                    <div id="dashboard-accounts-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Recent Transactions -->
+                <div class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-200">Bu Ayki İşlemler</h3>
+                        <div class="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                            <button data-filter="all" class="tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 text-white transition shrink-0">Tümü</button>
+                            <button data-filter="card_expense" class="tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">Kredi Kartı</button>
+                            <button data-filter="account_expense" class="tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">Hesap</button>
+                            <button data-filter="income" class="tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">Ek Gelir</button>
+                        </div>
+                    </div>
+                    <div id="transactions-list" class="space-y-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 2: ADD TRANSACTION (WRITTEN + VOICE) ==================== -->
+            <div id="view-add" class="hidden space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Yeni İşlem Ekle</h2>
+                        <p class="text-xs text-slate-400">Yazarak veya sesli komutla hızlıca kaydet</p>
+                    </div>
+                    <button id="add-view-voice-btn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold shadow-lg shadow-emerald-500/20 flex items-center gap-2 hover:from-emerald-400 hover:to-teal-500 transition">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                        <span>Sesli Komut</span>
+                    </button>
+                </div>
+
+                <form id="transaction-form" class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5">
+                    <!-- Transaction Type Selector -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-2">İşlem Türü</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-tx-type="card_expense" class="tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-amber-500/15 border-amber-500 text-amber-400">
+                                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                                <span>Kredi Kartı</span>
+                            </button>
+                            <button type="button" data-tx-type="account_expense" class="tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-slate-950 border-slate-800 text-slate-400 hover:text-white">
+                                <i data-lucide="landmark" class="w-5 h-5"></i>
+                                <span>Hesaptan</span>
+                            </button>
+                            <button type="button" data-tx-type="income" class="tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-slate-950 border-slate-800 text-slate-400 hover:text-white">
+                                <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                                <span>Ek Gelir</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="tx-type" value="card_expense">
+                    </div>
+
+                    <!-- Amount -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Tutar (₺)</label>
+                        <input id="tx-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3.5 text-2xl font-bold text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition">
+                    </div>
+
+                    <!-- Source Account / Card -->
+                    <div id="tx-source-wrapper">
+                        <label id="tx-source-label" class="block text-xs font-medium text-slate-400 mb-1.5">Kredi Kartı Seçin</label>
+                        <select id="tx-source" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Description -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Açıklama</label>
+                        <input id="tx-desc" type="text" required placeholder="Örn: Market alışverişi, Akaryakıt, Nakit çekim" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
+                    </div>
+
+                    <!-- Date -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Tarih</label>
+                        <input id="tx-date" type="date" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>İşlemi Kaydet</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- ==================== TAB 3: INCOME & FIXED EXPENSES ==================== -->
+            <div id="view-fixed" class="hidden space-y-6">
+                
+                <!-- Monthly Income Section -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="banknote" class="w-5 h-5 text-emerald-400"></i>
+                                Aylık Sabit Gelirler
+                            </h2>
+                            <p class="text-xs text-slate-400">Her ay bütçene otomatik eklenir (Maaş, Kira vb.)</p>
+                        </div>
+                        <span id="fixed-total-income-badge" class="text-sm font-bold text-emerald-400">0 ₺</span>
+                    </div>
+
+                    <form id="income-form" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="income-title" type="text" required placeholder="Gelir adı (Örn: Maaş)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <input id="income-amount" type="number" step="0.01" min="1" required placeholder="Tutar (₺)" class="sm:w-36 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shrink-0">Ekle</button>
+                    </form>
+
+                    <div id="incomes-list" class="space-y-2"></div>
+                </div>
+
+                <!-- Fixed Expenses Section -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="repeat" class="w-5 h-5 text-rose-400"></i>
+                                Bu Ay Net Cebimden Çıkacak Sabitler
+                            </h2>
+                            <p class="text-xs text-slate-400">Her ay bütçenden otomatik düşülür</p>
+                        </div>
+                        <span id="fixed-total-expense-badge" class="text-sm font-bold text-rose-400">0 ₺</span>
+                    </div>
+
+                    <!-- Quick Preset Chips -->
+                    <div>
+                        <p class="text-xs text-slate-400 mb-2">Hızlı Kategori Seç:</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Telefon Ödemesi">📱 Telefon Ödemesi</button>
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Kredi Borcu">🏦 Kredi Borcu</button>
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Ev Kredisi">🏠 Ev Kredisi</button>
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Araç Kredisi">🚗 Araç Kredisi</button>
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Aidat">🏢 Aidat</button>
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Fatura / İnternet">💡 Fatura / İnternet</button>
+                            <button type="button" class="preset-fixed-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition" data-preset="Kira">🔑 Kira</button>
+                        </div>
+                    </div>
+
+                    <form id="fixed-expense-form" class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                        <input id="fixed-title" type="text" required placeholder="Sabit gider adı" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500">
+                        <input id="fixed-amount" type="number" step="0.01" min="1" required placeholder="Aylık Tutar (₺)" class="sm:w-36 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition shrink-0">Ekle</button>
+                    </form>
+
+                    <div id="fixed-expenses-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 4: ACCOUNTS & CREDIT CARDS ==================== -->
+            <div id="view-accounts" class="hidden space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Hesaplar & Kartlar</h2>
+                        <p class="text-xs text-slate-400">İstediğin kadar banka hesabı ve kredi kartı ekle</p>
+                    </div>
+                    <button id="reopen-setup-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-emerald-400 border border-slate-700 transition">Hızlı Kurulum</button>
+                </div>
+
+                <!-- Bank Accounts -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="landmark" class="w-5 h-5 text-sky-400"></i>
+                        Banka Hesaplarım
+                    </h3>
+                    <form id="account-form" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="account-name" type="text" required placeholder="Hesap adı (Örn: Maaş Hesabı)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+                        <input id="account-balance" type="number" step="0.01" placeholder="Başlangıç Bakiyesi (₺)" class="sm:w-44 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition shrink-0">Ekle</button>
+                    </form>
+                    <div id="accounts-manage-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- Credit Cards -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="credit-card" class="w-5 h-5 text-amber-400"></i>
+                        Kredi Kartlarım
+                    </h3>
+                    <form id="card-form" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="card-name" type="text" required placeholder="Kart adı (Örn: Axess, Bonus)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                        <input id="card-limit" type="number" step="0.01" placeholder="Kart Limiti (₺)" class="sm:w-44 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold transition shrink-0">Ekle</button>
+                    </form>
+                    <div id="cards-manage-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation Bar (PWA Style) -->
+        <nav class="fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800">
+            <div class="max-w-3xl mx-auto px-2 h-16 grid grid-cols-4 items-center">
+                <button data-nav="dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-emerald-400 transition">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">Özet</span>
+                </button>
+                <button data-nav="add" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">Harcama</span>
+                </button>
+                <button data-nav="fixed" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition">
+                    <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">Sabitler</span>
+                </button>
+                <button data-nav="accounts" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-medium">Hesaplar</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== FIREBASE & APPLICATION LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. FIREBASE INITIALIZATION
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'butce-asistanim-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : { apiKey: "demo", authDomain: "demo.firebaseapp.com", projectId: "demo" };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+        let currentUser = null;
+        let authMode = 'login'; // 'login' | 'register'
+        let activeTab = 'dashboard';
+        let txFilter = 'all';
+        let unsubscribers = [];
+        let setupPrompted = false;
+
+        // Current selected month (default: current date)
+        const now = new Date();
+        let selectedYear = now.getFullYear();
+        let selectedMonth = now.getMonth(); // 0-11
+
+        // Data arrays synced from Firestore
+        let accounts = [];
+        let cards = [];
+        let incomes = [];
+        let fixedExpenses = [];
+        let transactions = [];
+
+        const MONTH_NAMES = [
+            'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+            'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+        ];
+
+        // ==========================================
+        // 3. HELPERS & UI UTILITIES
+        // ==========================================
+        const formatCurrency = (val) => {
+            const num = Number(val) || 0;
+            return new Intl.NumberFormat('tr-TR', {
+                style: 'currency',
+                currency: 'TRY',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(num);
+        };
+
+        const getMonthKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+
+        const todayISO = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+                info: 'bg-slate-900/95 border-sky-500/40 text-sky-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-medium flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.replaceWith(okBtn.cloneNode(true));
+                cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+            };
+
+            document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+                cleanup();
+                onConfirm();
+            });
+            document.getElementById('confirm-cancel-btn').addEventListener('click', cleanup);
+        }
+
+        function userCol(colName) {
+            return collection(db, 'artifacts', appId, 'users', currentUser.uid, colName);
+        }
+
+        function userDoc(colName, docId) {
+            return doc(db, 'artifacts', appId, 'users', currentUser.uid, colName, docId);
+        }
+
+        // ==========================================
+        // 4. AUTHENTICATION FLOW
+        // ==========================================
+        const authScreen = document.getElementById('auth-screen');
+        const appShell = document.getElementById('app-shell');
+        const authError = document.getElementById('auth-error');
+        const tabLogin = document.getElementById('tab-login');
+        const tabRegister = document.getElementById('tab-register');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            authError.classList.add('hidden');
+            if (mode === 'login') {
+                tabLogin.className = 'py-2.5 text-sm font-semibold rounded-lg bg-emerald-600 text-white transition';
+                tabRegister.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition';
+                authSubmitBtn.innerHTML = '<span>Giriş Yap</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+            } else {
+                tabRegister.className = 'py-2.5 text-sm font-semibold rounded-lg bg-emerald-600 text-white transition';
+                tabLogin.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition';
+                authSubmitBtn.innerHTML = '<span>Hesap Oluştur</span><i data-lucide="user-plus" class="w-4 h-4"></i>';
+            }
+            lucide.createIcons();
+        }
+
+        tabLogin.addEventListener('click', () => setAuthMode('login'));
+        tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            authError.classList.add('hidden');
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+
+            try {
+                authSubmitBtn.disabled = true;
+                if (authMode === 'login') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast('Hoş geldiniz!', 'success');
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    showToast('Hesabınız oluşturuldu!', 'success');
+                }
+            } catch (err) {
+                let msg = 'Giriş yapılamadı. Bilgilerinizi kontrol edin.';
+                if (err.code === 'auth/email-already-in-use') msg = 'Bu e-posta adresi zaten kayıtlı.';
+                else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') msg = 'E-posta veya şifre hatalı.';
+                else if (err.code === 'auth/weak-password') msg = 'Şifre en az 6 karakter olmalıdır.';
+                authError.textContent = msg;
+                authError.classList.remove('hidden');
+            } finally {
+                authSubmitBtn.disabled = false;
+            }
+        });
+
+        document.getElementById('guest-login-btn').addEventListener('click', async () => {
+            authError.classList.add('hidden');
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                showToast('Hızlı giriş yapıldı!', 'success');
+            } catch (err) {
+                authError.textContent = 'Hızlı giriş sırasında bir hata oluştu.';
+                authError.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            clearListeners();
+            await signOut(auth);
+            showToast('Çıkış yapıldı.', 'info');
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                authScreen.classList.add('hidden');
+                appShell.classList.remove('hidden');
+                document.getElementById('header-user-email').textContent = user.email || 'Hızlı Oturum (Kişisel)';
+                document.getElementById('tx-date').value = todayISO();
+                startFirestoreListeners();
+            } else {
+                clearListeners();
+                appShell.classList.add('hidden');
+                authScreen.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        });
+
+        // ==========================================
+        // 5. FIRESTORE REAL-TIME LISTENERS
+        // ==========================================
+        function clearListeners() {
+            unsubscribers.forEach(unsub => unsub());
+            unsubscribers = [];
+        }
+
+        function startFirestoreListeners() {
+            if (!currentUser) return;
+            clearListeners();
+
+            let loadedFlags = { acc: false, card: false };
+            const checkInitialSetup = () => {
+                if (loadedFlags.acc && loadedFlags.card && !setupPrompted) {
+                    setupPrompted = true;
+                    if (accounts.length === 0 && cards.length === 0) {
+                        openSetupModal();
+                    }
+                }
+            };
+
+            // Accounts
+            unsubscribers.push(onSnapshot(userCol('accounts'), (snap) => {
+                accounts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                loadedFlags.acc = true;
+                checkInitialSetup();
+                renderAll();
+            }, (err) => console.error('Accounts listener error:', err)));
+
+            // Cards
+            unsubscribers.push(onSnapshot(userCol('cards'), (snap) => {
+                cards = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                loadedFlags.card = true;
+                checkInitialSetup();
+                renderAll();
+            }, (err) => console.error('Cards listener error:', err)));
+
+            // Incomes
+            unsubscribers.push(onSnapshot(userCol('incomes'), (snap) => {
+                incomes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                renderAll();
+            }, (err) => console.error('Incomes listener error:', err)));
+
+            // Fixed Expenses
+            unsubscribers.push(onSnapshot(userCol('fixedExpenses'), (snap) => {
+                fixedExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                renderAll();
+            }, (err) => console.error('FixedExpenses listener error:', err)));
+
+            // Transactions
+            unsubscribers.push(onSnapshot(userCol('transactions'), (snap) => {
+                transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+                renderAll();
+            }, (err) => console.error('Transactions listener error:', err)));
+        }
+
+        // ==========================================
+        // 6. NAVIGATION & MONTH SWITCHING
+        // ==========================================
+        window.switchTab = function(tabName) {
+            activeTab = tabName;
+            ['dashboard', 'add', 'fixed', 'accounts'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                if (t === tabName) view.classList.remove('hidden');
+                else view.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === tabName) {
+                    btn.classList.remove('text-slate-400');
+                    btn.classList.add('text-emerald-400');
+                } else {
+                    btn.classList.add('text-slate-400');
+                    btn.classList.remove('text-emerald-400');
+                }
+            });
+
+            if (tabName === 'add') populateTxSources();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => window.switchTab(btn.dataset.nav));
+        });
+
+        document.getElementById('prev-month-btn').addEventListener('click', () => {
+            selectedMonth--;
+            if (selectedMonth < 0) { selectedMonth = 11; selectedYear--; }
+            renderAll();
+        });
+
+        document.getElementById('next-month-btn').addEventListener('click', () => {
+            selectedMonth++;
+            if (selectedMonth > 11) { selectedMonth = 0; selectedYear++; }
+            renderAll();
+        });
+
+        // ==========================================
+        // 7. QUICK SETUP WIZARD
+        // ==========================================
+        const setupModal = document.getElementById('setup-modal');
+        const setupAccCount = document.getElementById('setup-account-count');
+        const setupCardCount = document.getElementById('setup-card-count');
+        const setupFieldsContainer = document.getElementById('setup-fields-container');
+
+        function renderSetupFields() {
+            const accN = parseInt(setupAccCount.value) || 0;
+            const cardN = parseInt(setupCardCount.value) || 0;
+            let html = '';
+
+            if (accN > 0) {
+                html += `<div class="space-y-2"><p class="text-xs font-semibold text-sky-400 uppercase">Banka Hesapları</p>`;
+                const defaultAccNames = ['Maaş Hesabı', 'Birikim Hesabı', 'Vadesiz Hesap', 'Yatırım Hesabı'];
+                for (let i = 0; i < accN; i++) {
+                    const ph = defaultAccNames[i] || `Banka Hesabı ${i + 1}`;
+                    html += `
+                        <div class="grid grid-cols-3 gap-2">
+                            <input type="text" class="setup-acc-name col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" value="${ph}" placeholder="Hesap Adı">
+                            <input type="number" class="setup-acc-bal bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="Bakiye ₺" value="0">
+                        </div>`;
+                }
+                html += `</div>`;
+            }
+
+            if (cardN > 0) {
+                html += `<div class="space-y-2 pt-2"><p class="text-xs font-semibold text-amber-400 uppercase">Kredi Kartları</p>`;
+                const defaultCardNames = ['Axess Kart', 'Bonus Kart', 'Maximum Kart', 'World Kart', 'Paraf Kart'];
+                for (let i = 0; i < cardN; i++) {
+                    const ph = defaultCardNames[i] || `Kredi Kartı ${i + 1}`;
+                    html += `
+                        <div class="grid grid-cols-3 gap-2">
+                            <input type="text" class="setup-card-name col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" value="${ph}" placeholder="Kart Adı">
+                            <input type="number" class="setup-card-lim bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="Limit ₺" value="50000">
+                        </div>`;
+                }
+                html += `</div>`;
+            }
+
+            setupFieldsContainer.innerHTML = html || '<p class="text-xs text-slate-500 text-center py-4">En az bir hesap veya kart seçebilirsiniz.</p>';
+        }
+
+        function openSetupModal() {
+            renderSetupFields();
+            setupModal.classList.remove('hidden');
+            setupModal.classList.add('flex');
+        }
+
+        setupAccCount.addEventListener('change', renderSetupFields);
+        setupCardCount.addEventListener('change', renderSetupFields);
+        document.getElementById('close-setup-btn').addEventListener('click', () => {
+            setupModal.classList.add('hidden');
+            setupModal.classList.remove('flex');
+        });
+        document.getElementById('reopen-setup-btn').addEventListener('click', openSetupModal);
+
+        document.getElementById('save-setup-btn').addEventListener('click', async () => {
+            if (!currentUser) return;
+            const accNames = document.querySelectorAll('.setup-acc-name');
+            const accBals = document.querySelectorAll('.setup-acc-bal');
+            const cardNames = document.querySelectorAll('.setup-card-name');
+            const cardLims = document.querySelectorAll('.setup-card-lim');
+
+            const btn = document.getElementById('save-setup-btn');
+            btn.disabled = true;
+            btn.textContent = 'Kaydediliyor...';
+
+            try {
+                for (let i = 0; i < accNames.length; i++) {
+                    const name = accNames[i].value.trim();
+                    if (name) {
+                        await addDoc(userCol('accounts'), {
+                            name,
+                            initialBalance: parseFloat(accBals[i].value) || 0,
+                            createdAt: Date.now() + i
+                        });
+                    }
+                }
+                for (let i = 0; i < cardNames.length; i++) {
+                    const name = cardNames[i].value.trim();
+                    if (name) {
+                        await addDoc(userCol('cards'), {
+                            name,
+                            limit: parseFloat(cardLims[i].value) || 0,
+                            createdAt: Date.now() + i
+                        });
+                    }
+                }
+                setupModal.classList.add('hidden');
+                setupModal.classList.remove('flex');
+                showToast('Profil kurulumunuz tamamlandı!', 'success');
+            } catch (e) {
+                showToast('Kurulum kaydedilirken hata oluştu.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Kurulumu Tamamla ve Başla';
+            }
+        });
+
+        // ==========================================
+        // 8. CRUD OPERATIONS (ACCOUNTS, CARDS, INCOMES, FIXED, TX)
+        // ==========================================
+
+        // Add Bank Account
+        document.getElementById('account-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const name = document.getElementById('account-name').value.trim();
+            const initialBalance = parseFloat(document.getElementById('account-balance').value) || 0;
+            if (!name) return;
+            await addDoc(userCol('accounts'), { name, initialBalance, createdAt: Date.now() });
+            e.target.reset();
+            showToast(`${name} eklendi.`, 'success');
+        });
+
+        // Add Credit Card
+        document.getElementById('card-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const name = document.getElementById('card-name').value.trim();
+            const limit = parseFloat(document.getElementById('card-limit').value) || 0;
+            if (!name) return;
+            await addDoc(userCol('cards'), { name, limit, createdAt: Date.now() });
+            e.target.reset();
+            showToast(`${name} eklendi.`, 'success');
+        });
+
+        // Add Monthly Income
+        document.getElementById('income-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const title = document.getElementById('income-title').value.trim();
+            const amount = parseFloat(document.getElementById('income-amount').value) || 0;
+            if (!title || amount <= 0) return;
+            await addDoc(userCol('incomes'), { title, amount, createdAt: Date.now() });
+            e.target.reset();
+            showToast('Aylık gelir eklendi.', 'success');
+        });
+
+        // Preset Fixed Expense Chips
+        document.querySelectorAll('.preset-fixed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('fixed-title').value = btn.dataset.preset;
+                document.getElementById('fixed-amount').focus();
+            });
+        });
+
+        // Add Fixed Expense
+        document.getElementById('fixed-expense-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const title = document.getElementById('fixed-title').value.trim();
+            const amount = parseFloat(document.getElementById('fixed-amount').value) || 0;
+            if (!title || amount <= 0) return;
+            await addDoc(userCol('fixedExpenses'), { title, amount, active: true, createdAt: Date.now() });
+            e.target.reset();
+            showToast('Otomatik sabit gider eklendi.', 'success');
+        });
+
+        // Transaction Type Buttons
+        function setTxType(type) {
+            document.getElementById('tx-type').value = type;
+            document.querySelectorAll('.tx-type-btn').forEach(btn => {
+                const isSelected = btn.dataset.txType === type;
+                if (isSelected) {
+                    if (type === 'card_expense') btn.className = 'tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-amber-500/15 border-amber-500 text-amber-400';
+                    else if (type === 'account_expense') btn.className = 'tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-sky-500/15 border-sky-500 text-sky-400';
+                    else btn.className = 'tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-emerald-500/15 border-emerald-500 text-emerald-400';
+                } else {
+                    btn.className = 'tx-type-btn py-3 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition bg-slate-950 border-slate-800 text-slate-400 hover:text-white';
+                }
+            });
+            populateTxSources();
+        }
+
+        document.querySelectorAll('.tx-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => setTxType(btn.dataset.txType));
+        });
+
+        function populateTxSources(preselectId = null) {
+            const type = document.getElementById('tx-type').value;
+            const select = document.getElementById('tx-source');
+            const label = document.getElementById('tx-source-label');
+
+            if (type === 'card_expense') {
+                label.textContent = 'Kredi Kartı Seçin';
+                if (cards.length === 0) {
+                    select.innerHTML = '<option value="">Önce kredi kartı ekleyin</option>';
+                } else {
+                    select.innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                }
+            } else {
+                label.textContent = type === 'income' ? 'Hangi Hesaba Yattı? (Opsiyonel)' : 'Banka Hesabı Seçin';
+                if (accounts.length === 0) {
+                    select.innerHTML = '<option value="">Genel / Nakit</option>';
+                } else {
+                    const opts = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+                    select.innerHTML = type === 'income' ? `<option value="">Genel Gelir</option>${opts}` : opts;
+                }
+            }
+
+            if (preselectId) {
+                select.value = preselectId;
+            }
+        }
+
+        // Submit Transaction
+        document.getElementById('transaction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const type = document.getElementById('tx-type').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const sourceId = document.getElementById('tx-source').value;
+            const description = document.getElementById('tx-desc').value.trim();
+            const date = document.getElementById('tx-date').value || todayISO();
+            const monthKey = date.substring(0, 7);
+
+            if (!amount || amount <= 0) return;
+
+            let sourceName = 'Genel';
+            if (type === 'card_expense') {
+                const found = cards.find(c => c.id === sourceId);
+                sourceName = found ? found.name : 'Kredi Kartı';
+            } else if (sourceId) {
+                const found = accounts.find(a => a.id === sourceId);
+                sourceName = found ? found.name : 'Banka Hesabı';
+            }
+
+            await addDoc(userCol('transactions'), {
+                type,
+                amount,
+                sourceId: sourceId || '',
+                sourceName,
+                description,
+                date,
+                monthKey,
+                createdAt: Date.now()
+            });
+
+            e.target.reset();
+            document.getElementById('tx-date').value = todayISO();
+            showToast('İşlem başarıyla kaydedildi!', 'success');
+            window.switchTab('dashboard');
+        });
+
+        // Global delete helpers
+        window.deleteItem = function(colName, id, label) {
+            showConfirm('Kaydı Sil', `"${label}" kaydını silmek istediğinize emin misiniz?`, async () => {
+                if (!currentUser) return;
+                await deleteDoc(userDoc(colName, id));
+                showToast('Kayıt silindi.', 'info');
+            });
+        };
+
+        window.toggleFixedActive = async function(id, currentStatus) {
+            if (!currentUser) return;
+            await updateDoc(userDoc('fixedExpenses', id), { active: !currentStatus });
+        };
+
+        // Transaction Filter Buttons
+        document.querySelectorAll('.tx-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                txFilter = btn.dataset.filter;
+                document.querySelectorAll('.tx-filter-btn').forEach(b => {
+                    if (b.dataset.filter === txFilter) {
+                        b.className = 'tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 text-white transition shrink-0';
+                    } else {
+                        b.className = 'tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition shrink-0';
+                    }
+                });
+                renderTransactionsList();
+            });
+        });
+
+        // ==========================================
+        // 9. VOICE COMMAND (WEB SPEECH API - tr-TR)
+        // ==========================================
+        const voiceModal = document.getElementById('voice-modal');
+        const voiceMicBtn = document.getElementById('voice-mic-trigger');
+        const voiceStatus = document.getElementById('voice-status-text');
+        const voiceTranscriptEl = document.getElementById('voice-transcript');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'tr-TR';
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isListening = true;
+                voiceMicBtn.classList.add('voice-listening');
+                voiceStatus.textContent = 'Dinliyorum... Şimdi konuşun';
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                voiceTranscriptEl.textContent = `"${transcript}"`;
+                if (event.results[event.results.length - 1].isFinal) {
+                    parseAndApplyVoiceCommand(transcript);
+                }
+            };
+
+            recognition.onerror = (e) => {
+                isListening = false;
+                voiceMicBtn.classList.remove('voice-listening');
+                voiceStatus.textContent = 'Mikrofon hatası veya izin verilmedi. Aşağıdan yazarak deneyebilirsiniz.';
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                voiceMicBtn.classList.remove('voice-listening');
+            };
+        }
+
+        function openVoiceModal() {
+            voiceModal.classList.remove('hidden');
+            voiceModal.classList.add('flex');
+            voiceTranscriptEl.textContent = 'Dinlenen metin burada görünecek...';
+            if (recognition) {
+                try { recognition.start(); } catch (e) {}
+            } else {
+                voiceStatus.textContent = 'Tarayıcınız sesli komutu desteklemiyor. Aşağıdan yazarak test edebilirsiniz.';
+            }
+        }
+
+        function closeVoiceModal() {
+            if (recognition && isListening) {
+                try { recognition.stop(); } catch (e) {}
+            }
+            voiceModal.classList.add('hidden');
+            voiceModal.classList.remove('flex');
+        }
+
+        document.getElementById('header-voice-btn').addEventListener('click', openVoiceModal);
+        document.getElementById('add-view-voice-btn').addEventListener('click', openVoiceModal);
+        document.getElementById('close-voice-modal').addEventListener('click', closeVoiceModal);
+
+        voiceMicBtn.addEventListener('click', () => {
+            if (!recognition) {
+                showToast('Tarayıcı ses tanımayı desteklemiyor.', 'error');
+                return;
+            }
+            if (isListening) recognition.stop();
+            else recognition.start();
+        });
+
+        document.getElementById('voice-fallback-btn').addEventListener('click', () => {
+            const text = document.getElementById('voice-fallback-input').value.trim();
+            if (text) {
+                parseAndApplyVoiceCommand(text);
+                document.getElementById('voice-fallback-input').value = '';
+            }
+        });
+
+        /**
+         * Smart Turkish Voice Command Parser
+         * Extracts amount, transaction type, matching account/card, and description
+         */
+        function parseAndApplyVoiceCommand(rawText) {
+            const text = rawText.toLocaleLowerCase('tr-TR');
+
+            // 1. Extract amount (supports 1200, 1.200, 450,50)
+            let amount = 0;
+            const numMatch = text.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d{1,2}))?/);
+            if (numMatch) {
+                const intPart = numMatch[1].replace(/\./g, '');
+                const decPart = numMatch[2] ? '.' + numMatch[2] : '';
+                amount = parseFloat(intPart + decPart);
+            }
+
+            // 2. Determine type & match card/account
+            let type = 'account_expense';
+            let matchedSourceId = null;
+
+            // Check card names first
+            for (const c of cards) {
+                const cName = c.name.toLocaleLowerCase('tr-TR');
+                const firstWord = cName.split(' ')[0];
+                if (text.includes(cName) || (firstWord.length >= 3 && text.includes(firstWord))) {
+                    type = 'card_expense';
+                    matchedSourceId = c.id;
+                    break;
+                }
+            }
+
+            // Check account names if no card matched
+            if (!matchedSourceId) {
+                for (const a of accounts) {
+                    const aName = a.name.toLocaleLowerCase('tr-TR');
+                    const firstWord = aName.split(' ')[0];
+                    if (text.includes(aName) || (firstWord.length >= 3 && text.includes(firstWord))) {
+                        type = 'account_expense';
+                        matchedSourceId = a.id;
+                        break;
+                    }
+                }
+            }
+
+            // Keyword overrides
+            if (text.includes('gelir') || text.includes('maaş') || text.includes('yattı') || text.includes('kazandım')) {
+                type = 'income';
+            } else if (!matchedSourceId && (text.includes('kredi kart') || text.includes('kartla') || text.includes('kartımdan') || text.includes('kart ile'))) {
+                type = 'card_expense';
+            }
+
+            // 3. Clean description
+            let desc = rawText
+                .replace(/(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d{1,2}))?/g, '')
+                .replace(/\b(tl|lira|türk lirası|kredi kartı|kartı|kartla|ile|hesabımdan|hesaptan|harcama|yaptım|çektim|ödedim|ekle)\b/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            if (!desc) desc = type === 'card_expense' ? 'Kredi Kartı Harcaması' : (type === 'income' ? 'Ek Gelir' : 'Hesaptan Harcama');
+            else desc = desc.charAt(0).toLocaleUpperCase('tr-TR') + desc.slice(1);
+
+            // Apply to form
+            closeVoiceModal();
+            window.switchTab('add');
+            setTxType(type);
+            if (matchedSourceId) populateTxSources(matchedSourceId);
+            if (amount > 0) document.getElementById('tx-amount').value = amount;
+            document.getElementById('tx-desc').value = desc;
+            document.getElementById('tx-date').value = todayISO();
+
+            showToast('Sesli komut ayrıştırıldı! Kontrol edip kaydedin.', 'success');
+        }
+
+        // ==========================================
+        // 10. RENDERING ENGINE
+        // ==========================================
+        function renderAll() {
+            document.getElementById('current-month-label').textContent = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+            renderDashboard();
+            renderTransactionsList();
+            renderFixedView();
+            renderAccountsManageView();
+            populateTxSources();
+            lucide.createIcons();
+        }
+
+        function renderDashboard() {
+            const mKey = getMonthKey(selectedYear, selectedMonth);
+            const monthTxs = transactions.filter(t => t.monthKey === mKey);
+
+            const monthlyBaseIncome = incomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const extraIncome = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const totalIncome = monthlyBaseIncome + extraIncome;
+
+            const totalFixed = fixedExpenses.filter(f => f.active !== false).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+            const totalCardExp = monthTxs.filter(t => t.type === 'card_expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const totalAccExp = monthTxs.filter(t => t.type === 'account_expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+            const totalOutflow = totalFixed + totalCardExp + totalAccExp;
+            const remainingBudget = totalIncome - totalOutflow;
+
+            const usagePct = totalIncome > 0 ? Math.min(100, Math.round((totalOutflow / totalIncome) * 100)) : (totalOutflow > 0 ? 100 : 0);
+
+            // Update Hero & Summary
+            const remEl = document.getElementById('stat-remaining-budget');
+            remEl.textContent = formatCurrency(remainingBudget);
+            remEl.className = `text-3xl sm:text-4xl font-extrabold mt-1 tracking-tight ${remainingBudget < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+            document.getElementById('stat-total-outflow').textContent = formatCurrency(totalOutflow);
+            document.getElementById('stat-total-income').textContent = formatCurrency(totalIncome);
+            document.getElementById('stat-fixed-expenses').textContent = formatCurrency(totalFixed);
+            document.getElementById('stat-card-expenses').textContent = formatCurrency(totalCardExp);
+            document.getElementById('stat-account-expenses').textContent = formatCurrency(totalAccExp);
+
+            const badge = document.getElementById('stat-usage-badge');
+            const bar = document.getElementById('budget-progress-bar');
+            badge.textContent = `%${usagePct} Kullanıldı`;
+            bar.style.width = `${usagePct}%`;
+
+            if (usagePct >= 90) {
+                bar.className = 'h-full bg-gradient-to-r from-rose-600 to-rose-400 rounded-full transition-all duration-500';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/20';
+            } else if (usagePct >= 70) {
+                bar.className = 'h-full bg-gradient-to-r from-amber-500 to-orange-400 rounded-full transition-all duration-500';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/20';
+            } else {
+                bar.className = 'h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20';
+            }
+
+            // Accounts & Cards Mini Breakdown
+            const container = document.getElementById('dashboard-accounts-cards');
+            let cardsHtml = '';
+
+            accounts.forEach(acc => {
+                const spent = monthTxs.filter(t => t.type === 'account_expense' && t.sourceId === acc.id).reduce((s, t) => s + Number(t.amount), 0);
+                const added = monthTxs.filter(t => t.type === 'income' && t.sourceId === acc.id).reduce((s, t) => s + Number(t.amount), 0);
+                const currentBal = (Number(acc.initialBalance) || 0) + added - spent;
+                cardsHtml += `
+                    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="landmark" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-white truncate">${acc.name}</p>
+                                <p class="text-[11px] text-slate-400">Bu ay çıkış: ${formatCurrency(spent)}</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <p class="text-sm font-bold text-sky-300">${formatCurrency(currentBal)}</p>
+                            <p class="text-[10px] text-slate-500">Güncel Bakiye</p>
+                        </div>
+                    </div>`;
+            });
+
+            cards.forEach(card => {
+                const spent = monthTxs.filter(t => t.type === 'card_expense' && t.sourceId === card.id).reduce((s, t) => s + Number(t.amount), 0);
+                const lim = Number(card.limit) || 0;
+                const pct = lim > 0 ? Math.min(100, Math.round((spent / lim) * 100)) : 0;
+                cardsHtml += `
+                    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-white truncate">${card.name}</p>
+                                    <p class="text-[11px] text-slate-400">Limit: ${formatCurrency(lim)}</p>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 ml-2">
+                                <p class="text-sm font-bold text-amber-400">${formatCurrency(spent)}</p>
+                                <p class="text-[10px] text-slate-500">Bu Ay Harcama</p>
+                            </div>
+                        </div>
+                        ${lim > 0 ? `<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div></div>` : ''}
+                    </div>`;
+            });
+
+            container.innerHTML = cardsHtml || `<div class="col-span-full text-center py-6 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl text-xs text-slate-500">Henüz hesap veya kredi kartı eklenmedi.</div>`;
+        }
+
+        function renderTransactionsList() {
+            const mKey = getMonthKey(selectedYear, selectedMonth);
+            let list = transactions.filter(t => t.monthKey === mKey);
+            if (txFilter !== 'all') list = list.filter(t => t.type === txFilter);
+
+            const el = document.getElementById('transactions-list');
+            if (list.length === 0) {
+                el.innerHTML = `<div class="text-center py-8 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl text-xs text-slate-500">Bu dönem için kayıtlı işlem bulunmuyor.</div>`;
+                return;
+            }
+
+            el.innerHTML = list.map(tx => {
+                const isInc = tx.type === 'income';
+                const isCard = tx.type === 'card_expense';
+                const icon = isInc ? 'arrow-down-left' : (isCard ? 'credit-card' : 'landmark');
+                const iconColor = isInc ? 'bg-emerald-500/15 text-emerald-400' : (isCard ? 'bg-amber-500/15 text-amber-400' : 'bg-sky-500/15 text-sky-400');
+                const amountColor = isInc ? 'text-emerald-400' : 'text-white';
+                const sign = isInc ? '+' : '-';
+
+                return `
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-slate-700 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl ${iconColor} flex items-center justify-center shrink-0">
+                                <i data-lucide="${icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-white truncate">${tx.description}</p>
+                                <p class="text-[11px] text-slate-400 truncate">${tx.sourceName} • ${tx.date}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-sm font-bold ${amountColor}">${sign}${formatCurrency(tx.amount)}</span>
+                            <button onclick="deleteItem('transactions', '${tx.id}', '${tx.description.replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderFixedView() {
+            const totalInc = incomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const totalFix = fixedExpenses.filter(f => f.active !== false).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+
+            document.getElementById('fixed-total-income-badge').textContent = formatCurrency(totalInc);
+            document.getElementById('fixed-total-expense-badge').textContent = formatCurrency(totalFix);
+
+            const incEl = document.getElementById('incomes-list');
+            incEl.innerHTML = incomes.length === 0
+                ? '<p class="text-xs text-slate-500 text-center py-3">Henüz aylık gelir eklenmedi.</p>'
+                : incomes.map(inc => `
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between">
+                        <span class="text-sm font-medium text-slate-200">${inc.title}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-bold text-emerald-400">${formatCurrency(inc.amount)}</span>
+                            <button onclick="deleteItem('incomes', '${inc.id}', '${inc.title.replace(/'/g, "\\'")}')" class="text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>`).join('');
+
+            const fixEl = document.getElementById('fixed-expenses-list');
+            fixEl.innerHTML = fixedExpenses.length === 0
+                ? '<p class="text-xs text-slate-500 text-center py-3">Henüz sabit gider eklenmedi. Yukarıdaki hazır kategorilerden seçebilirsiniz.</p>'
+                : fixedExpenses.map(f => {
+                    const active = f.active !== false;
+                    return `
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between ${active ? '' : 'opacity-50'}">
+                        <div class="flex items-center gap-3">
+                            <button onclick="toggleFixedActive('${f.id}', ${active})" class="w-5 h-5 rounded-md border flex items-center justify-center ${active ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-600'}">
+                                ${active ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                            </button>
+                            <span class="text-sm font-medium text-slate-200 ${active ? '' : 'line-through'}">${f.title}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-bold text-rose-400">${formatCurrency(f.amount)}</span>
+                            <button onclick="deleteItem('fixedExpenses', '${f.id}', '${f.title.replace(/'/g, "\\'")}')" class="text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>`;
+                }).join('');
+        }
+
+        function renderAccountsManageView() {
+            const accEl = document.getElementById('accounts-manage-list');
+            accEl.innerHTML = accounts.length === 0
+                ? '<p class="text-xs text-slate-500 text-center py-3">Henüz banka hesabı eklenmedi.</p>'
+                : accounts.map(a => `
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-white">${a.name}</p>
+                            <p class="text-xs text-slate-400">Başlangıç Bakiyesi: ${formatCurrency(a.initialBalance)}</p>
+                        </div>
+                        <button onclick="deleteItem('accounts', '${a.id}', '${a.name.replace(/'/g, "\\'")}')" class="p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>`).join('');
+
+            const cardEl = document.getElementById('cards-manage-list');
+            cardEl.innerHTML = cards.length === 0
+                ? '<p class="text-xs text-slate-500 text-center py-3">Henüz kredi kartı eklenmedi.</p>'
+                : cards.map(c => `
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-white">${c.name}</p>
+                            <p class="text-xs text-slate-400">Kart Limiti: ${formatCurrency(c.limit)}</p>
+                        </div>
+                        <button onclick="deleteItem('cards', '${c.id}', '${c.name.replace(/'/g, "\\'")}')" class="p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>`).join('');
+        }
+
+        // Initial icon render
+        lucide.createIcons();
+    </script>
+</body>
+</html>
