@@ -68,7 +68,7 @@
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-lg p-6 space-y-5">
       <div>
         <h2 class="text-xl font-bold text-slate-800">Profil Kurulumu</h2>
-        <p class="text-sm text-slate-500">Kaç banka hesabınız ve kredi kartınız olduğunu seçip adlandırın.</p>
+        <p class="text-sm text-slate-500">Banka hesaplarınızı, kredi kartlarınızı ve kartların son ödeme günlerini girin.</p>
       </div>
 
       <div class="grid grid-cols-2 gap-4">
@@ -119,23 +119,47 @@
     <main class="p-4 space-y-5">
       <!-- ÖZET -->
       <section id="tab-ozet" class="space-y-4">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-white p-4 rounded-2xl shadow-sm">
-            <p class="text-xs text-slate-500">Aylık Gelir</p>
+        <p class="text-xs text-slate-500">Detayları görmek için kutuların üzerine dokunun:</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <button data-modal="income" class="text-left bg-white hover:bg-emerald-50/50 active:scale-[0.98] transition p-4 rounded-2xl shadow-sm border border-transparent hover:border-emerald-200">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Aylık Gelir</p>
+              <span class="text-xs text-slate-400">↗</span>
+            </div>
             <p id="sum-income" class="text-lg font-bold text-emerald-600 mt-1">0 ₺</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-sm">
-            <p class="text-xs text-slate-500">Sabit Giderler</p>
+          </button>
+
+          <button data-modal="fixed" class="text-left bg-white hover:bg-amber-50/50 active:scale-[0.98] transition p-4 rounded-2xl shadow-sm border border-transparent hover:border-amber-200">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Sabit Giderler</p>
+              <span class="text-xs text-slate-400">↗</span>
+            </div>
             <p id="sum-fixed" class="text-lg font-bold text-amber-600 mt-1">0 ₺</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-sm">
-            <p class="text-xs text-slate-500">Harcamalar</p>
+          </button>
+
+          <button data-modal="cards" class="text-left bg-white hover:bg-indigo-50/50 active:scale-[0.98] transition p-4 rounded-2xl shadow-sm border border-transparent hover:border-indigo-200">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Kart Harcamaları</p>
+              <span class="text-xs text-slate-400">↗</span>
+            </div>
+            <p id="sum-cards" class="text-lg font-bold text-indigo-600 mt-1">0 ₺</p>
+          </button>
+
+          <button data-modal="spent" class="text-left bg-white hover:bg-rose-50/50 active:scale-[0.98] transition p-4 rounded-2xl shadow-sm border border-transparent hover:border-rose-200">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Toplam Harcama</p>
+              <span class="text-xs text-slate-400">↗</span>
+            </div>
             <p id="sum-spent" class="text-lg font-bold text-rose-600 mt-1">0 ₺</p>
-          </div>
-          <div class="bg-emerald-700 text-white p-4 rounded-2xl shadow-sm">
-            <p class="text-xs text-emerald-100">Kalan Net Bütçe</p>
-            <p id="sum-remaining" class="text-lg font-bold mt-1">0 ₺</p>
-          </div>
+          </button>
+
+          <button data-modal="remaining" class="col-span-2 sm:col-span-2 text-left bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] transition text-white p-4 rounded-2xl shadow-sm">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-emerald-100">Kalan Net Bütçe (Banka Dağılımı için dokun)</p>
+              <span class="text-xs text-emerald-200">↗</span>
+            </div>
+            <p id="sum-remaining" class="text-xl font-bold mt-1">0 ₺</p>
+          </button>
         </div>
 
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
@@ -164,10 +188,13 @@
       <section id="tab-sabitler" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Aylık Gelir Ekle</h3>
-          <div class="flex gap-2">
-            <input id="inc-name" type="text" placeholder="Örn: Maaş, Ek Gelir" class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm" />
-            <input id="inc-amount" type="number" placeholder="Tutar (₺)" class="w-32 p-2.5 rounded-xl border border-slate-300 text-sm" />
-            <button id="btn-add-inc" class="bg-emerald-600 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="inc-name" type="text" placeholder="Örn: Maaş, Ek Gelir" class="p-2.5 rounded-xl border border-slate-300 text-sm" />
+            <select id="inc-account" class="p-2.5 rounded-xl border border-slate-300 text-sm"></select>
+            <div class="flex gap-2">
+              <input id="inc-amount" type="number" placeholder="Tutar (₺)" class="flex-1 min-w-0 p-2.5 rounded-xl border border-slate-300 text-sm" />
+              <button id="btn-add-inc" class="bg-emerald-600 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
+            </div>
           </div>
           <div id="income-list" class="divide-y divide-slate-100 text-sm"></div>
         </div>
@@ -175,10 +202,13 @@
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Sabit Gider Ekle (Her Ay Otomatik Düşer)</h3>
           <div class="flex flex-wrap gap-1.5" id="fixed-presets"></div>
-          <div class="flex gap-2">
-            <input id="fix-name" type="text" placeholder="Gider adı" class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm" />
-            <input id="fix-amount" type="number" placeholder="Tutar (₺)" class="w-32 p-2.5 rounded-xl border border-slate-300 text-sm" />
-            <button id="btn-add-fix" class="bg-amber-600 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="fix-name" type="text" placeholder="Gider adı" class="p-2.5 rounded-xl border border-slate-300 text-sm" />
+            <select id="fix-account" class="p-2.5 rounded-xl border border-slate-300 text-sm"></select>
+            <div class="flex gap-2">
+              <input id="fix-amount" type="number" placeholder="Tutar (₺)" class="flex-1 min-w-0 p-2.5 rounded-xl border border-slate-300 text-sm" />
+              <button id="btn-add-fix" class="bg-amber-600 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
+            </div>
           </div>
           <div id="fixed-list" class="divide-y divide-slate-100 text-sm"></div>
         </div>
@@ -189,7 +219,7 @@
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Banka Hesaplarım</h3>
           <div class="flex gap-2">
-            <input id="new-acc-name" type="text" placeholder="Yeni hesap adı" class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input id="new-acc-name" type="text" placeholder="Yeni banka / hesap adı" class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm" />
             <button id="btn-add-acc" class="bg-slate-800 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
           </div>
           <div id="accounts-list" class="divide-y divide-slate-100 text-sm"></div>
@@ -197,9 +227,12 @@
 
         <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">Kredi Kartlarım</h3>
-          <div class="flex gap-2">
-            <input id="new-card-name" type="text" placeholder="Yeni kart adı" class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm" />
-            <button id="btn-add-card" class="bg-slate-800 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="new-card-name" type="text" placeholder="Yeni kart adı" class="sm:col-span-2 p-2.5 rounded-xl border border-slate-300 text-sm" />
+            <div class="flex gap-2">
+              <input id="new-card-due" type="number" min="1" max="31" placeholder="Son gün (1-31)" class="flex-1 min-w-0 p-2.5 rounded-xl border border-slate-300 text-sm" />
+              <button id="btn-add-card" class="bg-slate-800 text-white font-semibold px-4 rounded-xl text-sm">Ekle</button>
+            </div>
           </div>
           <div id="cards-list" class="divide-y divide-slate-100 text-sm"></div>
         </div>
@@ -213,6 +246,17 @@
     </nav>
   </div>
 
+  <!-- DETAY MODALI -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[85vh] flex flex-col">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-slate-800 text-lg">Detay</h3>
+        <button id="btn-close-modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
@@ -220,9 +264,8 @@
       createUserWithEmailAndPassword, signInAnonymously, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-  initializeFirestore, doc, getDoc, setDoc
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
+      getFirestore, doc, getDoc, setDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBFiZ7oaJxAETkNx_Pa8pCqOi-E-jPrhOI",
@@ -236,8 +279,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = initializeFirestore(app, { experimentalForceLongPolling: true });
-
+    const db = getFirestore(app);
 
     let currentUser = null;
     let state = { setupDone: false, accounts: [], cards: [], incomes: [], fixedExpenses: [], transactions: [] };
@@ -271,11 +313,8 @@
 
     async function saveData() {
       if (!currentUser) return;
-      try {
-        await setDoc(doc(db, "users", currentUser.uid), state);
-      } catch (e) {
-        alert("Veri kaydedilemedi: " + e.message);
-      }
+      try { await setDoc(doc(db, "users", currentUser.uid), state); }
+      catch (e) { alert("Veri kaydedilemedi: " + e.message); }
     }
 
     async function loadData(uid) {
@@ -287,6 +326,27 @@
       }
     }
 
+    // HESAPLAMA YARDIMCILARI
+    function getCardDebt(cardName) {
+      return state.transactions
+        .filter(t => t.source === "💳 " + cardName)
+        .reduce((s, x) => s + Number(x.amount), 0);
+    }
+
+    function getTotalCardDebt() {
+      return state.transactions
+        .filter(t => (t.source || "").startsWith("💳 "))
+        .reduce((s, x) => s + Number(x.amount), 0);
+    }
+
+    function getAccountStats(accName) {
+      const income = state.incomes.filter(i => i.accountName === accName).reduce((s, x) => s + Number(x.amount), 0);
+      const fixed = state.fixedExpenses.filter(f => f.accountName === accName).reduce((s, x) => s + Number(x.amount), 0);
+      const spent = state.transactions.filter(t => t.source === "🏦 " + accName).reduce((s, x) => s + Number(x.amount), 0);
+      return { income, fixed, spent, balance: income - fixed - spent };
+    }
+
+    // AUTH
     $("btn-force-logout").onclick = () => signOut(auth);
     $("btn-logout").onclick = () => signOut(auth);
 
@@ -308,6 +368,7 @@
       catch (e) { showError(translateAuthError(e.code)); }
     };
 
+    // KURULUM
     function initSetupSelectors() {
       const fill = (sel, def) => {
         sel.innerHTML = "";
@@ -330,9 +391,13 @@
       for (let i = 1; i <= ac; i++) {
         $("setup-acc-inputs").innerHTML += `<input data-acc-idx="${i}" value="Hesap ${i}" class="w-full p-2 rounded-xl border border-slate-300 text-sm" />`;
       }
-      $("setup-card-inputs").innerHTML = cc ? `<p class="text-xs font-semibold text-slate-500 mt-2">Kredi Kartı İsimleri</p>` : "";
+      $("setup-card-inputs").innerHTML = cc ? `<p class="text-xs font-semibold text-slate-500 mt-2">Kredi Kartı İsimleri ve Son Ödeme Günü</p>` : "";
       for (let i = 1; i <= cc; i++) {
-        $("setup-card-inputs").innerHTML += `<input data-card-idx="${i}" value="Kredi Kartı ${i}" class="w-full p-2 rounded-xl border border-slate-300 text-sm" />`;
+        $("setup-card-inputs").innerHTML += `
+          <div class="flex gap-2">
+            <input data-card-idx="${i}" value="Kredi Kartı ${i}" class="flex-1 p-2 rounded-xl border border-slate-300 text-sm" />
+            <input data-card-due="${i}" type="number" min="1" max="31" placeholder="Son gün" class="w-28 p-2 rounded-xl border border-slate-300 text-sm" />
+          </div>`;
       }
     }
 
@@ -343,29 +408,171 @@
       state.accounts = [...document.querySelectorAll("[data-acc-idx]")].map(el => ({
         id: "acc_" + Math.random().toString(36).slice(2, 8), name: el.value.trim() || "Hesap"
       }));
-      state.cards = [...document.querySelectorAll("[data-card-idx]")].map(el => ({
-        id: "card_" + Math.random().toString(36).slice(2, 8), name: el.value.trim() || "Kart"
-      }));
+      state.cards = [...document.querySelectorAll("[data-card-idx]")].map(el => {
+        const idx = el.getAttribute("data-card-idx");
+        const dueEl = document.querySelector(`[data-card-due="${idx}"]`);
+        return {
+          id: "card_" + Math.random().toString(36).slice(2, 8),
+          name: el.value.trim() || "Kart",
+          dueDay: dueEl && dueEl.value ? Number(dueEl.value) : null
+        };
+      });
       state.setupDone = true;
       await saveData();
       openApp();
     };
 
+    // MODAL DETAYLARI
+    function openDetailModal(type) {
+      const title = $("modal-title");
+      const body = $("modal-body");
+
+      if (type === "income") {
+        title.textContent = "Aylık Gelir Dağılımı";
+        const total = state.incomes.reduce((s, x) => s + Number(x.amount), 0);
+        body.innerHTML = state.incomes.length
+          ? state.incomes.map(i => `
+              <div class="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
+                <div>
+                  <p class="font-semibold text-slate-800">${i.name}</p>
+                  <p class="text-xs text-slate-500">🏦 ${i.accountName || "Banka belirtilmedi"}</p>
+                </div>
+                <span class="font-bold text-emerald-600">+${fmt(i.amount)}</span>
+              </div>`).join("") +
+            `<div class="flex justify-between pt-3 border-t font-bold text-base"><span>Toplam Gelir</span><span class="text-emerald-700">${fmt(total)}</span></div>`
+          : `<p class="text-slate-400 text-center py-4">Henüz gelir eklenmedi. Sabitler sekmesinden ekleyebilirsiniz.</p>`;
+      }
+
+      if (type === "fixed") {
+        title.textContent = "Sabit Giderler Listesi";
+        const total = state.fixedExpenses.reduce((s, x) => s + Number(x.amount), 0);
+        body.innerHTML = state.fixedExpenses.length
+          ? state.fixedExpenses.map(f => `
+              <div class="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
+                <div>
+                  <p class="font-semibold text-slate-800">${f.name}</p>
+                  <p class="text-xs text-slate-500">${f.accountName ? "🏦 " + f.accountName : "Genel sabit gider"}</p>
+                </div>
+                <span class="font-bold text-amber-600">-${fmt(f.amount)}</span>
+              </div>`).join("") +
+            `<div class="flex justify-between pt-3 border-t font-bold text-base"><span>Toplam Sabit Gider</span><span class="text-amber-700">${fmt(total)}</span></div>`
+          : `<p class="text-slate-400 text-center py-4">Henüz sabit gider eklenmedi.</p>`;
+      }
+
+      if (type === "cards") {
+        title.textContent = "Kredi Kartı Borçları & Son Ödeme";
+        const totalCards = getTotalCardDebt();
+        body.innerHTML = state.cards.length
+          ? state.cards.map(c => {
+              const debt = getCardDebt(c.name);
+              const dueText = c.dueDay ? `Her ayın ${c.dueDay}. günü` : "Son ödeme girilmedi";
+              return `
+                <div class="flex justify-between items-center p-3 bg-indigo-50/60 border border-indigo-100 rounded-xl">
+                  <div>
+                    <p class="font-semibold text-slate-800">💳 ${c.name}</p>
+                    <p class="text-xs text-indigo-700">Son Ödeme: ${dueText}</p>
+                  </div>
+                  <span class="font-bold text-indigo-700 text-base">${fmt(debt)}</span>
+                </div>`;
+            }).join("") +
+            `<div class="flex justify-between pt-3 border-t font-bold text-base"><span>Toplam Kart Borcu</span><span class="text-indigo-700">${fmt(totalCards)}</span></div>`
+          : `<p class="text-slate-400 text-center py-4">Tanımlı kredi kartı yok.</p>`;
+      }
+
+      if (type === "spent") {
+        title.textContent = "Tüm Harcamalar Özeti";
+        const cardTotal = getTotalCardDebt();
+        const bankTotal = state.transactions.filter(t => !(t.source || "").startsWith("💳 ")).reduce((s, x) => s + Number(x.amount), 0);
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-3 bg-indigo-50 rounded-xl"><p class="text-xs text-slate-500">Kart Harcamaları</p><p class="font-bold text-indigo-700">${fmt(cardTotal)}</p></div>
+            <div class="p-3 bg-rose-50 rounded-xl"><p class="text-xs text-slate-500">Hesap / Nakit</p><p class="font-bold text-rose-700">${fmt(bankTotal)}</p></div>
+          </div>
+          <div class="divide-y divide-slate-100 pt-2">
+            ${state.transactions.length ? state.transactions.slice().reverse().map(t => `
+              <div class="py-2 flex justify-between">
+                <div><p class="font-medium">${t.desc}</p><p class="text-xs text-slate-400">${t.source} • ${t.date}</p></div>
+                <span class="font-bold text-rose-600">-${fmt(t.amount)}</span>
+              </div>`).join("") : `<p class="text-slate-400 text-center py-4">Harcama yok.</p>`}
+          </div>`;
+      }
+
+      if (type === "remaining") {
+        title.textContent = "Banka Hesaplarına Göre Kalan Bakiye";
+        const totalInc = state.incomes.reduce((s, x) => s + Number(x.amount), 0);
+        const totalFix = state.fixedExpenses.reduce((s, x) => s + Number(x.amount), 0);
+        const totalSpent = state.transactions.reduce((s, x) => s + Number(x.amount), 0);
+        const netRemaining = totalInc - totalFix - totalSpent;
+
+        const accHtml = state.accounts.length
+          ? state.accounts.map(a => {
+              const st = getAccountStats(a.name);
+              return `
+                <div class="p-3 bg-slate-50 rounded-xl space-y-1">
+                  <div class="flex justify-between items-center">
+                    <span class="font-bold text-slate-800">🏦 ${a.name}</span>
+                    <span class="font-bold text-base ${st.balance >= 0 ? "text-emerald-700" : "text-rose-600"}">${fmt(st.balance)}</span>
+                  </div>
+                  <div class="text-xs text-slate-500 flex flex-wrap gap-x-3">
+                    <span>Gelir: +${fmt(st.income)}</span>
+                    <span>Sabit: -${fmt(st.fixed)}</span>
+                    <span>Çekim: -${fmt(st.spent)}</span>
+                  </div>
+                </div>`;
+            }).join("")
+          : `<p class="text-slate-400 text-center py-2">Tanımlı banka hesabı yok.</p>`;
+
+        body.innerHTML = `
+          ${accHtml}
+          <div class="p-3 bg-emerald-700 text-white rounded-xl flex justify-between items-center mt-2">
+            <div>
+              <p class="text-xs text-emerald-100">Genel Kalan Net Bütçe</p>
+              <p class="text-[11px] text-emerald-200">(Tüm Gelir − Sabitler − Kart & Hesap Harcamaları)</p>
+            </div>
+            <span class="font-bold text-lg">${fmt(netRemaining)}</span>
+          </div>`;
+      }
+
+      $("detail-modal").classList.remove("hidden");
+    }
+
+    $("btn-close-modal").onclick = () => $("detail-modal").classList.add("hidden");
+    $("detail-modal").onclick = (e) => { if (e.target === $("detail-modal")) $("detail-modal").classList.add("hidden"); };
+    document.querySelectorAll("[data-modal]").forEach(btn => {
+      btn.onclick = () => openDetailModal(btn.dataset.modal);
+    });
+
+    // RENDER
     function renderAll() {
       const totalInc = state.incomes.reduce((s, x) => s + Number(x.amount), 0);
       const totalFix = state.fixedExpenses.reduce((s, x) => s + Number(x.amount), 0);
       const totalSpent = state.transactions.reduce((s, x) => s + Number(x.amount), 0);
+      const totalCards = getTotalCardDebt();
+
       $("sum-income").textContent = fmt(totalInc);
       $("sum-fixed").textContent = fmt(totalFix);
+      $("sum-cards").textContent = fmt(totalCards);
       $("sum-spent").textContent = fmt(totalSpent);
       $("sum-remaining").textContent = fmt(totalInc - totalFix - totalSpent);
 
+      // Harcama kaynakları
       const sel = $("tx-source");
       sel.innerHTML = "";
       state.cards.forEach(c => sel.innerHTML += `<option value="card:${c.name}">💳 ${c.name}</option>`);
       state.accounts.forEach(a => sel.innerHTML += `<option value="acc:${a.name}">🏦 ${a.name}</option>`);
       if (!sel.innerHTML) sel.innerHTML = `<option value="cash:Nakit">💵 Nakit</option>`;
 
+      // Gelir & Sabit Gider banka seçicileri
+      const incAcc = $("inc-account");
+      const fixAcc = $("fix-account");
+      incAcc.innerHTML = `<option value="">Banka Seçin (Opsiyonel)</option>`;
+      fixAcc.innerHTML = `<option value="">Hangi Bankadan? (Genel)</option>`;
+      state.accounts.forEach(a => {
+        incAcc.innerHTML += `<option value="${a.name}">🏦 ${a.name}</option>`;
+        fixAcc.innerHTML += `<option value="${a.name}">🏦 ${a.name}</option>`;
+      });
+
+      // Son harcamalar
       $("recent-tx-list").innerHTML = state.transactions.length
         ? state.transactions.slice().reverse().map(t => `
           <div class="py-2.5 flex items-center justify-between">
@@ -375,30 +582,48 @@
           </div>`).join("")
         : `<p class="text-slate-400 py-3 text-center">Henüz harcama eklenmedi.</p>`;
 
+      // Gelirler
       $("income-list").innerHTML = state.incomes.map(i => `
-        <div class="py-2 flex justify-between items-center"><span>${i.name}</span>
+        <div class="py-2 flex justify-between items-center">
+          <div><p class="font-medium">${i.name}</p><p class="text-xs text-slate-400">${i.accountName ? "🏦 " + i.accountName : "Genel"}</p></div>
           <div class="flex items-center gap-3"><span class="font-bold text-emerald-600">+${fmt(i.amount)}</span>
           <button data-del-inc="${i.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button></div>
         </div>`).join("") || `<p class="text-slate-400 py-2">Gelir eklenmedi.</p>`;
 
+      // Sabit giderler
       $("fixed-list").innerHTML = state.fixedExpenses.map(f => `
-        <div class="py-2 flex justify-between items-center"><span>${f.name}</span>
+        <div class="py-2 flex justify-between items-center">
+          <div><p class="font-medium">${f.name}</p><p class="text-xs text-slate-400">${f.accountName ? "🏦 " + f.accountName : "Genel"}</p></div>
           <div class="flex items-center gap-3"><span class="font-bold text-amber-600">-${fmt(f.amount)}</span>
           <button data-del-fix="${f.id}" class="text-xs text-slate-400 hover:text-red-600">Sil</button></div>
         </div>`).join("") || `<p class="text-slate-400 py-2">Sabit gider eklenmedi.</p>`;
 
+      // Hesaplar
       $("accounts-list").innerHTML = state.accounts.map(a => {
-        const spent = state.transactions.filter(t => t.source === "🏦 " + a.name).reduce((s, x) => s + Number(x.amount), 0);
-        return `<div class="py-2 flex justify-between items-center">
-          <span>🏦 ${a.name} <span class="text-xs text-slate-400">(Çekilen: ${fmt(spent)})</span></span>
-          <button data-del-acc="${a.id}" class="text-xs text-red-500">Sil</button></div>`;
+        const st = getAccountStats(a.name);
+        return `<div class="py-2.5 flex justify-between items-center">
+          <div>
+            <p class="font-semibold">🏦 ${a.name}</p>
+            <p class="text-xs text-slate-400">Kalan: <strong class="${st.balance >= 0 ? "text-emerald-700" : "text-rose-600"}">${fmt(st.balance)}</strong> • Çekilen: ${fmt(st.spent)}</p>
+          </div>
+          <button data-del-acc="${a.id}" class="text-xs text-red-500">Sil</button>
+        </div>`;
       }).join("") || `<p class="text-slate-400 py-2">Hesap yok.</p>`;
 
+      // Kartlar (Son ödeme günü düzenlenebilir)
       $("cards-list").innerHTML = state.cards.map(c => {
-        const spent = state.transactions.filter(t => t.source === "💳 " + c.name).reduce((s, x) => s + Number(x.amount), 0);
-        return `<div class="py-2 flex justify-between items-center">
-          <span>💳 ${c.name} <span class="text-xs text-slate-400">(Harcama: ${fmt(spent)})</span></span>
-          <button data-del-card="${c.id}" class="text-xs text-red-500">Sil</button></div>`;
+        const debt = getCardDebt(c.name);
+        return `<div class="py-2.5 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <p class="font-semibold">💳 ${c.name}</p>
+            <p class="text-xs text-slate-500">Borç: <strong class="text-indigo-700">${fmt(debt)}</strong> • Son Ödeme: ${c.dueDay ? "Ayın " + c.dueDay + "'i" : "Girilmedi"}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input data-edit-due="${c.id}" type="number" min="1" max="31" value="${c.dueDay || ""}" placeholder="Gün"
+              class="w-16 px-2 py-1 text-xs rounded-lg border border-slate-300" />
+            <button data-del-card="${c.id}" class="text-xs text-red-500">Sil</button>
+          </div>
+        </div>`;
       }).join("") || `<p class="text-slate-400 py-2">Kart yok.</p>`;
 
       const bind = (attr, key) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = async () => {
@@ -407,8 +632,19 @@
       });
       bind("del-tx", "transactions"); bind("del-inc", "incomes");
       bind("del-fix", "fixedExpenses"); bind("del-acc", "accounts"); bind("del-card", "cards");
+
+      document.querySelectorAll("[data-edit-due]").forEach(inp => {
+        inp.onchange = async () => {
+          const card = state.cards.find(c => c.id === inp.dataset.editDue);
+          if (card) {
+            card.dueDay = inp.value ? Math.min(31, Math.max(1, Number(inp.value))) : null;
+            await saveData(); renderAll();
+          }
+        };
+      });
     }
 
+    // EKLEME İŞLEMLERİ
     $("btn-add-tx").onclick = async () => {
       const amount = Number($("tx-amount").value);
       const desc = $("tx-desc").value.trim() || "Harcama";
@@ -421,17 +657,17 @@
     };
 
     $("btn-add-inc").onclick = async () => {
-      const name = $("inc-name").value.trim(), amount = Number($("inc-amount").value);
+      const name = $("inc-name").value.trim(), amount = Number($("inc-amount").value), accountName = $("inc-account").value;
       if (!name || !amount) return;
-      state.incomes.push({ id: "inc_" + Date.now(), name, amount });
+      state.incomes.push({ id: "inc_" + Date.now(), name, amount, accountName });
       $("inc-name").value = ""; $("inc-amount").value = "";
       await saveData(); renderAll();
     };
 
     $("btn-add-fix").onclick = async () => {
-      const name = $("fix-name").value.trim(), amount = Number($("fix-amount").value);
+      const name = $("fix-name").value.trim(), amount = Number($("fix-amount").value), accountName = $("fix-account").value;
       if (!name || !amount) return;
-      state.fixedExpenses.push({ id: "fix_" + Date.now(), name, amount });
+      state.fixedExpenses.push({ id: "fix_" + Date.now(), name, amount, accountName });
       $("fix-name").value = ""; $("fix-amount").value = "";
       await saveData(); renderAll();
     };
@@ -446,9 +682,10 @@
 
     $("btn-add-card").onclick = async () => {
       const name = $("new-card-name").value.trim();
+      const dueVal = $("new-card-due").value;
       if (!name) return;
-      state.cards.push({ id: "card_" + Date.now(), name });
-      $("new-card-name").value = "";
+      state.cards.push({ id: "card_" + Date.now(), name, dueDay: dueVal ? Number(dueVal) : null });
+      $("new-card-name").value = ""; $("new-card-due").value = "";
       await saveData(); renderAll();
     };
 
@@ -473,6 +710,7 @@
       };
     });
 
+    // SESLİ KOMUT
     $("btn-voice-close").onclick = () => $("voice-banner").classList.add("hidden");
     $("btn-voice").onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
